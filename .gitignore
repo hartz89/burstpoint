@@ -1,0 +1,8 @@
+node_modules
+.burstpoint
+*.log
+dist
+.burstpoint-test-*
+site/dist
+study/dist
+*.tgz

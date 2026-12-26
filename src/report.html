@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Burstpoint report</title>
+<meta name="claude:search" content="A report of UI component tests. A grid shows which common invariants, such as text never being cut off, each component keeps or breaks. Pick a component to replay each fault on the live component, drag its width and text length, and try a suggested CSS fix. White page with red and blue ink, like a scientific plate.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1217);--ink:light-dark(#10131a,#eceef2);--dim:light-dark(#5a6070,#a0a7b5);--rule:light-dark(#d5d8de,#2d333e);--blue:light-dark(#0b4f8a,#7db8ea);--wash:light-dark(#e3edf6,#172a3c);--red:light-dark(#c1121f,#ff7b80);--redwash:light-dark(#fbe6e7,#3b181c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Literata,Georgia,serif;overflow-x:clip}
+main,header{max-width:1240px;margin:auto;padding:0 max(16px,3vw)}
+header{padding-block:40px 20px}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05;margin:0 0 14px;max-width:22ch;text-wrap:balance;font-weight:600}
+h2{font-size:30px;line-height:1.1;margin:0;font-weight:600}h3{font-size:17px;margin:0 0 8px}
+p{margin:0;max-width:68ch}.dim{color:var(--dim)}small,.small{font-size:14px}
+.scroll{overflow-x:auto}
+#grid{border-collapse:collapse;width:100%}
+#grid th{font-weight:400;text-align:left;font-size:14px}
+#grid thead th{vertical-align:bottom;padding:0 0 8px;width:28px}
+#grid thead span{writing-mode:vertical-rl;transform:rotate(180deg);line-height:1.15;max-height:210px;display:block;margin:auto}
+#grid tbody th{white-space:nowrap;padding:0;position:sticky;left:0;background:var(--bg)}
+#grid tbody tr{border-top:1px solid var(--rule)}
+#grid td{padding:0;text-align:center;height:30px}
+#grid .g{border-left:1px solid var(--rule)}
+#grid button{all:unset;cursor:pointer;box-sizing:border-box;min-height:30px;display:grid;align-items:center}
+#grid tbody th button{padding:0 14px 0 6px;width:100%}
+#grid td button{width:100%;justify-items:center}
+#grid td button::before{content:"";width:18px;height:18px;background:var(--red)}
+#grid td i{display:block;width:7px;height:7px;border-radius:50%;background:var(--blue);margin:auto;opacity:.55}
+#grid tr[aria-current=true] th,#grid tr[aria-current=true]{background:var(--wash)}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,#chart:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.key{display:flex;gap:20px;flex-wrap:wrap;margin:12px 0 0}.key b{display:inline-block;margin-right:7px;vertical-align:-2px;width:14px;height:14px;background:var(--red)}.key b.ok{width:8px;height:8px;border-radius:50%;background:var(--blue);opacity:.6;vertical-align:1px}
+#detail{border-top:3px solid var(--ink);margin-top:44px;padding-top:22px;padding-bottom:70px;scroll-margin-top:8px}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:36px;margin-top:20px}
+#faults{list-style:none;margin:0;padding:0}
+#faults button{all:unset;box-sizing:border-box;cursor:pointer;display:block;width:100%;padding:12px;border-top:1px solid var(--rule);overflow-wrap:anywhere}
+#faults button[aria-pressed=true]{background:var(--redwash)}
+#faults strong{display:block;line-height:1.3}
+#stagebox{border:1px solid var(--rule);background:#fff;overflow:auto;max-height:460px;padding:28px 20px}
+#stagebox iframe{border:0;display:block;background:#fff;outline:1px dashed #9aa3b2;outline-offset:6px}
+#verdict{padding:12px 0;min-height:62px;font-size:17px;overflow-wrap:anywhere}#verdict.bad{color:var(--red)}#verdict.ok{color:var(--blue)}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;margin-bottom:14px}
+label{display:grid;gap:4px;font-size:14px;flex:1 1 150px}
+select,input[type=text]{font:16px Literata,Georgia,serif;min-height:44px;padding:0 10px;border:1px solid var(--dim);background:var(--bg);color:var(--ink);width:100%;border-radius:0}
+input[type=range]{width:100%;min-height:44px;accent-color:var(--blue);margin:0}
+.fix{border:1px solid var(--blue);padding:14px;margin-top:16px}.fix pre{margin:8px 0;font:14px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.fix button{font:inherit;min-height:44px;padding:0 16px;border:1px solid var(--blue);background:none;color:var(--blue);cursor:pointer}.fix button[aria-pressed=true]{background:var(--blue);color:var(--bg)}
+#chart{width:100%;height:250px;display:block;cursor:crosshair;touch-action:pan-y;overflow:visible}
+#chart text{fill:var(--dim);font-size:13px}
+#held{columns:2;column-gap:36px;padding:0;margin:0;list-style:none;font-size:15px}#held li{break-inside:avoid;padding:3px 0}
+section{margin-top:28px}[hidden]{display:none!important}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr);gap:22px}#held{columns:1}}
+</style>
+</head>
+<body>
+<header><h1 id="title"></h1><p id="sub" class="dim"></p></header>
+<main>
+<div class="scroll" id="gridbox" tabindex="0" role="region" aria-label="Components and invariants"><table id="grid"></table></div>
+<p class="key small"><span><b></b>breaks it: select to see</span><span><b class="ok"></b>held in every case tried</span><span>blank: does not apply</span></p>
+<div id="detail">
+<h2 id="name"></h2><p id="about" class="dim small"></p>
+<div class="cols">
+<div><ul id="faults"></ul><p id="clean" hidden>Every invariant held.</p></div>
+<div>
+<div class="ctl"><label>Width <output id="wo"></output><input type="range" id="w"></label><label id="nl">Length <output id="no"></output><input type="range" id="n"></label></div>
+<div class="ctl" id="textctl"><label>Text prop<select id="prop"></select></label><label>Kind of text<select id="profile"></select></label><label>Or type your own<input type="text" id="own" autocomplete="off"></label></div>
+<div id="stagebox"><iframe id="frame" title="The live component"></iframe></div>
+<p id="verdict" role="status"></p>
+<div class="fix" id="fix" hidden><strong id="fixtitle"></strong><pre id="fixcss"></pre><button type="button" id="apply" aria-pressed="false">Apply to the component above</button><p id="fixnote" class="small dim" style="margin-top:8px"></p></div>
+<section id="chartbox"><h3 id="charttitle"></h3><svg id="chart" tabindex="0" role="img"></svg></section>
+</div></div>
+<section><h3>Held</h3><ul id="held"></ul></section>
+</div>
+</main>
+<script>
+{
+const DATA = "__DATA__", RULES = "__RULES__", CONDITIONS = "__CONDITIONS__";
+const $ = (id) => document.getElementById(id), esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const all = DATA.results, ids = Object.keys(RULES).filter((k) => k !== 'custom' || all.some((r) => r.cases.custom));
+const limitsOf = (r) => r.texts.flatMap((t) => { const c = t.cells.flatMap((row, p) => row.map((c) => ({ ...c, p }))).filter((c) => c.fail).sort((a, b) => a.cap - b.cap)[0]; return c ? [{ kind: 'limit', rule: c.fail.kind, t, c }] : []; });
+const faultsOf = (r) => [...limitsOf(r), ...r.faults.map((f) => ({ kind: 'fault', rule: f.rule, f }))].sort((a, b) => ids.indexOf(a.rule) - ids.indexOf(b.rule));
+const list = all.map(faultsOf), slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const failing = list.filter((l) => l.length).length;
+$('title').textContent = failing ? `${failing} of ${all.length} component${all.length > 1 ? 's' : ''} break${failing === 1 ? 's' : ''} at least one invariant` : `All ${all.length} components hold`;
+$('sub').textContent = `${DATA.renders.toLocaleString('en')} renders in Chromium ${DATA.browser.split('.')[0]}, over combinations of props, widths, languages, user settings and clicks. “Held” means that no case tried broke it, not that none exists.`;
+
+let g = '';
+$('grid').innerHTML = `<thead><tr><th class="name"></th>${ids.map((k) => { const n = RULES[k][0] !== g; g = RULES[k][0]; return `<th scope="col" class="${n ? 'g' : ''}"><span>${esc(RULES[k][1])}</span></th>`; }).join('')}</tr></thead><tbody>` +
+  all.map((r, i) => { g = ''; return `<tr data-i="${i}"><th scope="row"><button type="button">${esc(r.name)}</button></th>${ids.map((k) => { const n = RULES[k][0] !== g; g = RULES[k][0]; const j = list[i].findIndex((x) => x.rule === k);
+    return `<td class="${n ? 'g' : ''}">${j >= 0 ? `<button type="button" data-j="${j}" aria-label="${esc(r.name)} breaks: ${esc(RULES[k][1])}"></button>` : r.cases[k] ? '<i></i>' : ''}</td>`; }).join('')}</tr>`; }).join('') + '</tbody>';
+$('grid').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; open(+b.closest('tr').dataset.i, +(b.dataset.j ?? 0)); $('detail').scrollIntoView(); };
+
+const frame = $('frame');
+let i = 0, j = 0, loaded = -1, ready = false, seq = 0, draw = null, patched = false, cell = null;
+const send = () => { if (!draw) return; frame.style.width = (all[i].viewport ?? draw.w) + 'px'; if (ready) frame.contentWindow.postMessage({ burstpoint: { ...draw, id: ++seq } }, '*'); };
+addEventListener('message', (e) => {
+  if (e.source !== frame.contentWindow) return;
+  if (e.data.burstpointReady) { ready = true; send(); }
+  const m = e.data.burstpointResult;
+  if (!m || m.id !== seq) return;
+  frame.style.height = Math.min(900, Math.max(40, m.height + 6)) + 'px';
+  const hard = m.faults.filter((f) => f.kind !== 'truncated'), v = $('verdict'), x = list[i][j];
+  v.className = 'bad';
+  if (hard.length) v.textContent = [...new Set(hard.map((f) => f.detail))].slice(0, 2).join('; ').replace(/^./, (c) => c.toUpperCase()) + '.';
+  else if (x?.kind === 'fault' && draw.at !== undefined && draw.replay) v.textContent = `${x.f.detail[0].toUpperCase()}${x.f.detail.slice(1)}.${x.f.condition === 'dark' ? ' Shown here in light mode.' : ''}`;
+  else { v.className = 'ok'; v.textContent = m.faults.length ? 'Layout holds: the text is shortened with an ellipsis.' : 'Layout holds.'; }
+});
+
+const T = () => all[i].texts.find((t) => t.prop === $('prop').value);
+function freeDraw() {
+  const r = all[i], t = T(), own = $('own').value, x = list[i][j];
+  draw = { i: r.index, w: +$('w').value };
+  if (t) {
+    const c = t.cells[$('profile').value], near = c.reduce((a, b) => Math.abs(b.w - draw.w) < Math.abs(a.w - draw.w) ? b : a);
+    const variant = (near.fail ?? c.find((q) => q.fail)?.fail)?.props ?? {};
+    Object.assign(draw, { prop: t.prop, profile: +$('profile').value, n: +$('n').value, own: own || undefined, props: variant, patch: patched && t.fix ? t.fix.patch : null });
+  }
+  labels(); send();
+}
+function labels() { $('wo').textContent = $('w').value + 'px'; $('no').textContent = $('n').value + ' characters'; chart(); }
+function fillProfiles() { const t = T(); $('profile').innerHTML = t.profiles.map((p, k) => `<option value="${k}">${esc(p)}</option>`).join(''); $('n').min = t.min; $('n').max = t.max; }
+function showFix() {
+  const x = list[i][j], t = T(), css = $('fixcss');
+  $('fix').hidden = true;
+  if (x?.kind === 'fault') { if (!x.f.hint) return; $('fix').hidden = false; $('apply').hidden = true; $('fixtitle').textContent = 'Closest color that passes'; css.textContent = x.f.hint; $('fixnote').textContent = 'Calculated from the two colors.'; return; }
+  if (!t?.fix) return;
+  $('fix').hidden = false; $('apply').hidden = false; $('apply').textContent = 'Apply to the component above';
+  $('fixtitle').textContent = `With this change, ${t.prop} holds ${t.fix.after} characters in place of ${Math.max(0, t.fix.before)}`;
+  css.textContent = t.fix.patch.map((p) => `${p.el} { ${Object.entries(p.css).map(([a, b]) => `${a}: ${b}`).join('; ')} }`).join('\n');
+  $('fixnote').textContent = 'Found by trying CSS on the real component, then measuring every length again.' + (t.fix.restyles ? ' It changes how normal content looks.' : ' Normal content looks the same as before.') + (/anywhere/.test(css.textContent) ? ' Words that are too long for a line will break in the middle.' : '');
+}
+function open(a, b) {
+  i = a; j = b; patched = false; $('apply').setAttribute('aria-pressed', false); $('own').value = '';
+  const r = all[i], x = list[i][j];
+  document.querySelectorAll('#grid tbody tr').forEach((e, k) => e.setAttribute('aria-current', k === i));
+  $('name').textContent = r.name;
+  $('about').textContent = `${r.file} · ${r.variants} state${r.variants > 1 ? 's' : ''}, at widths from ${r.widths[0]} to ${r.widths.at(-1)}px${r.breakpoints.length ? `. The layout changes at ${r.breakpoints.join(', ')}px` : ''}`;
+  $('clean').hidden = !!list[i].length;
+  $('faults').innerHTML = list[i].map((x, k) => `<li><button type="button" data-k="${k}" aria-pressed="${k === j}"><strong>${esc(RULES[x.rule][1])}</strong><span class="small">${esc(x.kind === 'limit'
+    ? (x.c.cap < x.t.min ? `${x.c.fail.detail}, at any length, at ${x.c.w}px` : `${x.t.prop} holds ${x.c.cap} of ${x.t.max} characters at ${x.c.w}px. Then ${x.c.fail.detail}`)
+    : `${x.f.detail}${/default|clicks/.test(x.f.condition) ? '' : ' ' + CONDITIONS[x.f.condition]}${x.f.when === 'always' ? '' : ', ' + x.f.when}`)}</span></button></li>`).join('');
+  const bad = new Set(list[i].map((x) => x.rule));
+  $('held').innerHTML = ids.filter((k) => r.cases[k] && !bad.has(k)).map((k) => `<li>${esc(RULES[k][1])} <span class="dim">${r.cases[k].toLocaleString('en')} case${r.cases[k] > 1 ? 's' : ''}</span></li>`).join('');
+  Object.assign($('w'), { min: r.widths[0], max: r.widths.at(-1) });
+  $('textctl').hidden = $('nl').hidden = $('chartbox').hidden = !r.texts.length;
+  $('prop').innerHTML = r.texts.map((t) => `<option>${esc(t.prop)}</option>`).join('');
+  if (loaded !== r.specimen) { ready = false; loaded = r.specimen; frame.src = `specimen-${r.specimen}.html`; }
+  if (x?.kind === 'limit') { $('prop').value = x.t.prop; fillProfiles(); $('profile').value = x.c.p; $('w').value = x.c.w; $('n').value = Math.min(x.t.max, Math.max(x.t.min, x.c.cap + 1)); freeDraw(); }
+  else {
+    if (r.texts.length) { fillProfiles(); $('n').value = r.texts[0].example.length; }
+    $('w').value = x ? x.f.w : r.widths.at(-1);
+    if (x) { draw = { i: r.index, w: x.f.w, props: x.f.props, at: x.f.at, path: x.f.path, condition: x.f.condition, rtl: x.f.condition === 'rtl', replay: true }; labels(); send(); } else freeDraw();
+  }
+  showFix();
+}
+$('faults').onclick = (e) => { const b = e.target.closest('button'); if (b) { const k = +b.dataset.k; open(i, k); $('faults').querySelector(`[data-k="${k}"]`).focus(); } };
+for (const id of ['w', 'n', 'own', 'profile']) $(id).addEventListener('input', () => { if (id === 'n' || id === 'profile') $('own').value = ''; freeDraw(); });
+$('prop').oninput = () => { patched = false; $('apply').setAttribute('aria-pressed', false); fillProfiles(); $('n').value = T().example.length; const k = list[i].findIndex((x) => x.kind === 'limit' && x.t.prop === T().prop); if (k >= 0) j = k; showFix(); freeDraw(); };
+$('apply').onclick = () => { patched = !patched; $('apply').setAttribute('aria-pressed', patched); $('apply').textContent = patched ? 'Applied. Remove it' : 'Apply to the component above'; freeDraw(); };
+
+const svg = $('chart'), pad = { l: 34, r: 10, t: 10, b: 28 };
+let scale = null;
+function chart() {
+  const t = T(); if (!t) return;
+  const cells = t.cells[$('profile').value], W = svg.clientWidth, H = 250, ws = all[i].widths, lo = ws[0], hi = ws.at(-1);
+  if (!W) return;
+  const x = (w) => pad.l + ((w - lo) / (hi - lo || 1)) * (W - pad.l - pad.r), y = (n) => H - pad.b - (n / t.max) * (H - pad.t - pad.b);
+  scale = { x, y, lo, hi, max: t.max, min: t.min, W, H };
+  const edge = ws.length > 1 ? cells.map((c, k) => { const a = k ? (x(cells[k - 1].w) + x(c.w)) / 2 : x(lo), b = k < cells.length - 1 ? (x(c.w) + x(cells[k + 1].w)) / 2 : x(hi); return [a, b, Math.max(0, c.cap), c]; }) : [[pad.l, W - pad.r, Math.max(0, cells[0].cap), cells[0]]];
+  const top = y(t.max), base = y(0), px = ws.length > 1 ? x(+$('w').value) : W / 2, py = y(+$('n').value);
+  $('charttitle').textContent = `How much ${t.prop} fits, by width`;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('aria-label', cells.map((c) => `${c.w}px holds ${Math.max(0, c.cap)} characters`).join(', '));
+  svg.innerHTML = `<rect x="${pad.l}" y="${top}" width="${W - pad.l - pad.r}" height="${base - top}" fill="var(--redwash)"/>` +
+    edge.map(([a, b, n]) => `<rect x="${a}" y="${y(n)}" width="${b - a + .5}" height="${base - y(n)}" fill="var(--wash)"/>`).join('') +
+    `<path d="M${edge.map(([a, b, n]) => `${a} ${y(n)}L${b} ${y(n)}`).join('L')}" fill="none" stroke="var(--red)" stroke-width="2.5"/>` +
+    all[i].breakpoints.filter((b) => b > lo && b <= hi).map((b) => `<path d="M${x(b)} ${top}V${base + 5}" stroke="var(--ink)" stroke-dasharray="3 3"/>`).join('') +
+    (edge.length <= 8 ? edge.map(([a, b, n]) => `<text x="${(a + b) / 2}" y="${n / t.max > .82 ? y(n) + 17 : y(n) - 7}" text-anchor="middle" style="fill:var(--ink);font-weight:600">${n >= t.max ? 'all ' + n : n}</text>`).join('') : '') +
+    [0, Math.round(t.max / 2), t.max].map((n) => `<text x="${pad.l - 6}" y="${y(n) + 4}" text-anchor="end">${n}</text>`).join('') +
+    [lo, ...(ws.length > 2 && W > 320 ? [ws[ws.length >> 1]] : []), ...(hi > lo ? [hi] : [])].map((w) => `<text x="${ws.length > 1 ? x(w) : W / 2}" y="${H - 8}" text-anchor="${ws.length < 2 ? 'middle' : w === lo ? 'start' : w === hi ? 'end' : 'middle'}">${w}px</text>`).join('') +
+    (draw?.replay ? '' : `<circle cx="${px}" cy="${py}" r="8" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`);
+}
+const aim = (e) => { if (!scale) return; const b = svg.getBoundingClientRect(), s = scale;
+  $('w').value = Math.round(s.lo + ((e.clientX - b.left - pad.l) / (s.W - pad.l - pad.r)) * (s.hi - s.lo));
+  $('n').value = Math.max(s.min, Math.round(((s.H - pad.b - (e.clientY - b.top)) / (s.H - pad.t - pad.b)) * s.max)); $('own').value = ''; freeDraw(); };
+svg.onpointerdown = (e) => { svg.setPointerCapture(e.pointerId); aim(e); };
+svg.onpointermove = (e) => { if (e.buttons) aim(e); };
+svg.onkeydown = (e) => { const d = { ArrowLeft: ['w', -10], ArrowRight: ['w', 10], ArrowUp: ['n', 1], ArrowDown: ['n', -1] }[e.key]; if (!d) return; e.preventDefault(); $(d[0]).value = +$(d[0]).value + d[1]; $('own').value = ''; freeDraw(); };
+const ro = new ResizeObserver(chart); ro.observe(svg);
+const route = () => { const k = all.findIndex((r) => slug(r.name) === location.hash.slice(1)); return k; };
+addEventListener('hashchange', () => { const k = route(); if (k >= 0) open(k, 0); });
+const first = list.findIndex((l) => l.some((x) => x.kind === 'limit' && x.t.fix)), start = route();
+open(start >= 0 ? start : Math.max(0, first), 0);
+}
+</script>
+</body>
+</html>
